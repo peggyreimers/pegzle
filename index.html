@@ -74,6 +74,7 @@ dialog{text-align:left;padding:24px;margin:22px auto;color:inherit}dialog{width:
 #archiveReturn{margin:0 auto 9px;font-size:14px;padding:8px 14px;border:1px solid #ded2eb;background:white}
 @media(max-width:800px){nav button span{display:none}nav{padding-inline:3%}nav button{padding:8px}nav button svg{width:21px;height:21px}}
 @media(max-width:600px){.archive-grid{gap:4px}.archive-day{min-height:39px}}
+#numberRule{margin:0;padding:11px 6%;background:#eee5ff;color:var(--p);font-size:14px;line-height:1.3;border-bottom:1px solid #efeaf6}
 </style>
 <header><nav><strong>Pegzle</strong><div class=group id=menu></div></nav></header>
 <main><p id=notice hidden>No daily puzzle today. Enjoy a practice round!</p><section><b id=number></b><time id=date></time></section><button id=archiveReturn hidden onclick="openDaily()">Return to today</button>
@@ -100,6 +101,7 @@ dialog{text-align:left;padding:24px;margin:22px auto;color:inherit}dialog{width:
  <span id=coreWarning hidden>Showing the core word skips your core guess. You can keep solving clues.</span>
 </div>
 <span id=coreNotice role=status></span></div>
+<p id=numberRule hidden>For this special Pegzle, the CORE word can also appear as a number.</p>
 <div id=statusBar class=row></div><div id=play></div></article>
 
 <footer id=foot></footer></main>
@@ -138,13 +140,62 @@ const schedule={
 ["A Burl Ives holiday tune that's part greenery and part cheer",'A HOLLY JOLLY CHRISTMAS'],
 ['A song of praise that nobody can deny',"FOR HE'S A JOLLY GOOD FELLOW"],
 ['Bad news flying from a mast','JOLLY ROGER',['JOLLY ROGER FLAG']]
+]},
+"2026-12-26":{id:"004",core:"ROCK",clues:[
+["Two hands, three moves, and a winner or a draw","ROCK PAPER SCISSORS",[],"shoot"],
+["Chocolate, marshmallows, nuts, deliciousness but no pavement","ROCKY ROAD ICE CREAM",["ROCKY ROAD"],"cold treat"],
+["A Philadelphia underdog with a knockout career","ROCKY BALBOA",["ROCKY"]],
+["Music to a Tennessee Vol's ears","ROCKY TOP",[],"fight song"],
+["A kitchen appliance that takes its sweet time","CROCK-POT",[],"slow cooker"]
+]},
+"2026-12-27":{id:"005",core:"CHAT",clues:[
+["The generative AI tool created by OpenAI","CHATGPT"],
+["Small talk about nothing big","CHITCHAT"],
+["A messaging app with a vanishing act","SNAPCHAT"],
+["A destination for a famous choo-choo","CHATTANOOGA"],
+["Living large in the French countryside","CHATEAU",[],"pronunciation is tricky"]
+]},
+"2026-12-28":{id:"006",core:"VAN",clues:[
+["A Dutch painter who put his own spin on the night sky","VINCENT VAN GOGH",["VAN GOGH"]],
+["A rock band that told us to Jump","VAN HALEN"],
+["A woman who made a career out of turning letters","VANNA WHITE"],
+["Travelers on wheels who stick together","CARAVAN"],
+["A magician's way of making an exit","VANISHING ACT",["VANISH","VANISHING"]]
+]},
+"2026-12-29":{id:"007",core:"DRUM",clues:[
+["The sound before the big reveal","DRUMROLL",["DRUMROLL PLEASE"]],
+["Found in a marching band or a bucket of KFC","DRUMSTICK"],
+["Follow your own rhythm in life","MARCH TO THE BEAT OF YOUR OWN DRUM",["MARCH TO THE BEAT OF A DIFFERENT DRUMMER","MARCH TO A DIFFERENT DRUMMER","MARCH TO THE BEAT OF YOUR OWN DRUMMER","MARCH TO YOUR OWN DRUM","MARCH TO YOUR OWN DRUMMER"]],
+["A musical instrument that gives metal a tropical beat","STEEL DRUM"],
+["A real head-scratcher","CONUNDRUM"]
+]},
+"2026-12-30":{id:"008",core:"APPLE",clues:[
+["A nickname for the city that never sleeps","BIG APPLE"],
+["A tropical fruit with a spiky hairdo","PINEAPPLE"],
+["A bump that bobs when you swallow","ADAM'S APPLE",["ADAM APPLE"]],
+["Family resemblance explained by gravity","THE APPLE DOESN'T FALL FAR FROM THE TREE",["APPLE DOESN'T FALL FAR FROM THE TREE","THE APPLE DOES NOT FALL FAR FROM THE TREE","APPLE DOES NOT FALL FAR FROM THE TREE"]],
+["A drink with a side of trivia under its cap","SNAPPLE"]
+]},
+"2026-12-31":{id:"009",core:"GO",clues:[
+["Four words that cost you $200 in Monopoly","DO NOT PASS GO",["DON'T PASS GO","DO NOT PASS GO DO NOT COLLECT $200"]],
+["A city with a windy reputation","CHICAGO"],
+["A toy that keeps kids jumping","POGO STICK"],
+["An Italian cheese feeling blue","GORGONZOLA"],
+["It takes two","TANGO",[],"a dance"]
+]},
+"2027-01-01":{id:"010",core:"SEVEN",numericCore:true,clues:[
+["Snow White's roomies","SEVEN DWARFS",["7 DWARFS","SEVEN DWARVES","7 DWARVES"]],
+["Two numbers that echoed through school hallways","SIX SEVEN",["6 7","SIX SEVEN (6-7)"]],
+["Where you can satisfy a craving for a Slurpee","7-ELEVEN",["7-11","SEVEN ELEVEN"]],
+["Three digits with a license to kill","007",["DOUBLE O SEVEN","DOUBLE OH SEVEN"]],
+["When baseball fans give their seats a break","SEVENTH INNING STRETCH",["7TH INNING STRETCH"]]
 ]}}
 const gameKey=g=>g.id?'pegzle-'+g.id+'-'+g.core:'pegzle-practice'
 const practice={core:'SUN',clues:[['The day before Monday','Sunday'],['Shades for your eyes','Sunglasses'],['A tall bloom with a face full of seeds','Sunflower'],['A clock that casts a shadow','Sundial'],['Like a hero who gets no credit','Unsung']]}
 const icons=['M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.1','M4 20V12h3v8zM11 20V4h3v16zM18 20V9h3v11z','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M9 17h6c0-4 4-4 4-9a7 7 0 0 0-14 0c0 5 4 5 4 9M10 21h4','M5 5l10 7-10 7zM19 5v14','M4 12h16m-7-7 7 7-7 7','M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2M7 3v4M17 3v4M3 10h18M7 14h2m3 0h2m3 0h1m-11 3h2m3 0h2']
 const icon=i=>'<svg aria-hidden=true viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'
 menu.innerHTML=['How to Play','Statistics','Pegboard','Archive'].map((n,i)=>`<button title="${n}" aria-label="${n}" onclick="panel(${i})">${icon(i===3?6:i)}<span>${n}</span></button>`).join('')
-const today=()=>new Date().toLocaleDateString('sv-SE'),clean=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,'')
+const today=()=>new Date().toLocaleDateString('sv-SE'),clean=v=>v.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase().replace(/[^A-Z0-9]/g,'')
 let day,p,s,key,calendarMonth,knownToday,archiveMode=false,volatile=false,memory={}
 function read(k){try{return JSON.parse(localStorage.getItem(k))}catch{return memory[k]}}
 function save(k,v){memory[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch{volatile=true;foot.textContent='Storage unavailable. Progress lasts only in this tab.'}}
@@ -168,6 +219,7 @@ function drawCore(feedback=''){
  const status=s.challenge||'pending'
  const pending=status==='pending'&&!over()
  coreActions.hidden=!pending
+ numberRule.hidden=!p.numericCore||pending||feedback==='missed'
  tiles.className='tiles '+(pending?'editing':status)
  tiles.replaceChildren()
  coreNotice.textContent=''
@@ -325,7 +377,7 @@ function hint([,a,,custom]){
  if(custom)return custom
  const start=clean(a).indexOf(p.core), words=a.split(' ').map(clean)
  let pos=0
- return words.map(w=>w.length).join(' + ')+' letters · '+words.map(w=>[...w].map(c=>pos++===(start?0:p.core.length)?c:'_').join(' ')).join(' / ')
+ return words.map(w=>w.length).join(' + ')+(p.numericCore&&/\d/.test(a)?(/^[\d\s-]+$/.test(a)?' digits · ':' characters · '):' letters · ')+words.map(w=>[...w].map(c=>pos++===(start?0:p.core.length)?c:'_').join(' ')).join(' / ')
 }
 function render(message='',bad=false){
  drawCore()
@@ -340,6 +392,11 @@ function render(message='',bad=false){
  play.querySelector('form').onsubmit=e=>{e.preventDefault();act('guess')}
 }
 function resetPractice(){if(!sync()&&!p.id){s=fresh();save(key,s);render()}}
+const withoutArticle=v=>clean(v.replace(/^\s*(?:the|an|a)\s+/i,''))
+function matchesAnswer(value,answer,alts=[]){
+ const input=clean(value),short=withoutArticle(value)
+ return !!input&&[answer,...alts].some(v=>input===clean(v)||(short&&short===withoutArticle(v)))
+}
 function act(type){
  if(sync()||over())return
  const saved=read(key)
@@ -348,9 +405,8 @@ function act(type){
  if(type==='hint'){if(s.hint>=0)return;s.hint=s.i}
  if(type==='guess'){
  const a=clean(value);if(!a)return
- const withoutArticle=clean(value.replace(/^\s*(?:the|an|a)\s+/i,''))
  const [,answer,alts=[]]=p.clues[s.i]
- if([answer,...alts].some(v=>clean(v)===a||clean(v)===withoutArticle)){s.solved.push(s.i);advance=true;message='Nice work! '+answer+' is right.'}
+ if(matchesAnswer(value,answer,alts)){s.solved.push(s.i);advance=true;message='Nice work! '+answer+' is right.'}
  else {s.pegs--;bad=true;message='Almost there! Try again or skip.'}
  peg.setAttribute('class','');void peg.getBoundingClientRect();peg.setAttribute('class',bad?'try':'yay')
  smile.setAttribute('d',bad?'M69 76Q76 80 83 76':'M65 73Q76 94 87 73')

@@ -27,6 +27,35 @@ dialog{text-align:left;padding:24px;margin:22px auto;color:inherit}dialog{width:
 .tiles b{min-width:0}
 .tiles:has(:nth-child(5)) b{font-size:min(6vw,36px)}
 .tiles:has(:nth-child(6)) b{font-size:min(5vw,31px)}
+
+.hero{height:210px;padding-top:14px}
+.hero>small,.tiles,#coreActions{position:relative}
+.tiles{margin-top:6px;height:60px;align-items:center}
+.tiles input{min-width:0;width:54px;background:#ffffffc9;color:var(--p);font:900 min(6vw,32px) N,sans-serif;padding:0;height:50px;border:1px solid #ceb5ec;border-radius:10px}
+.tiles input::placeholder{color:#77449d}
+.tiles input:focus{outline:2px solid var(--p)}
+.tiles.solved b{background:white;color:#10734a;box-shadow:0 4px #69cda5}
+.tiles.wrong b{background:white;color:#ba2545;box-shadow:0 4px #ed9cab}
+@keyframes coreShake{25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+@media(prefers-reduced-motion:no-preference){
+ .wrong{animation:coreShake .32s}
+ .celebrate{animation:hop .4s}
+}
+[hidden]{display:none!important}
+#coreActions{font-size:13px;color:#60487a;margin-top:5px;line-height:17px}
+#coreChoice{height:36px;display:grid;place-items:center}
+#coreSubmit{font-size:14px;background:var(--p);color:white;padding:5px 22px}
+#showCore{padding:6px 8px;font-size:14px}
+#showCore:after{content:'';width:34px;height:20px;border-radius:12px;background:radial-gradient(circle at 10px center,white 7px,transparent 8px),#806498}
+#coreNotice{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:600px){
+ .hero{height:191px;padding-top:11px}
+ .tiles{height:48px}
+ .tiles input{height:42px;border-radius:7px}
+ #coreActions{font-size:12px}
+ .stars{top:4%}
+ #peg{width:22%;left:-1%}
+}
 </style>
 <header><nav><strong>Pegzle</strong><div class=group id=menu></div></nav></header>
 <main><p id=notice hidden>No daily puzzle today. Enjoy a practice round!</p><section><b id=number></b><time id=date></time></section>
@@ -43,7 +72,16 @@ dialog{text-align:left;padding:24px;margin:22px auto;color:inherit}dialog{width:
 <path d="M42 109Q75 122 108 109" stroke="#20c9c3" stroke-width="10" fill="none" stroke-linecap="round"/></g>
 <path d="M126 53l4 -12M136 60l10 -7" stroke="#13aaa6" stroke-width="4" stroke-linecap="round"/></svg>
 <svg class=stars viewBox="0 0 110 110"><path fill="#20c9c3" d="M62 15Q65 41 84 42Q65 45 62 68Q59 45 40 42Q59 39 62 15"/><path fill="#9956d5" d="M30 57Q31 71 43 72Q31 74 30 88Q28 74 17 72Q28 70 30 57"/><circle cx="85" cy="78" r="4" fill="#b88be6"/><circle cx="23" cy="22" r="3" fill="white"/></svg>
-<small>CORE WORD</small><div class=tiles id=tiles></div></div>
+<small>CORE WORD</small><div class=tiles id=tiles></div>
+<div id=coreActions hidden>
+ <div id=coreChoice>
+  <div id=corePrompt>Tap to guess the core word<br><span id=coreLimit>One guess per game.</span></div>
+  <button id=coreSubmit hidden aria-label="Submit core word" onclick="finishCore(false)">Submit</button>
+ </div>
+ <button id=showCore role=switch aria-checked=false aria-describedby=coreWarning onclick="finishCore(true)">Show Core Word</button>
+ <span id=coreWarning hidden>Showing the core word skips your core guess. You can keep solving clues.</span>
+</div>
+<span id=coreNotice role=status></span></div>
 <div id=statusBar class=row></div><div id=play></div></article>
 
 <footer id=foot></footer></main>
@@ -92,7 +130,89 @@ const today=()=>new Date().toLocaleDateString('sv-SE'),clean=v=>v.toUpperCase().
 let day,p,s,key,volatile=false,memory={}
 function read(k){try{return JSON.parse(localStorage.getItem(k))}catch{return memory[k]}}
 function save(k,v){memory[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch{volatile=true;foot.textContent='Storage unavailable. Progress lasts only in this tab.'}}
-function fresh(){return {i:0,solved:[],pegs:2,hint:-1}}
+function fresh(){return {i:0,solved:[],pegs:2,hint:-1,challenge:'pending',draft:[]}}
+let revealTimer
+function drawCore(feedback=''){
+ clearTimeout(revealTimer)
+ const status=s.challenge||'pending'
+ const pending=status==='pending'&&!over()
+ coreActions.hidden=!pending
+ tiles.className='tiles '+(pending?'editing':status)
+ tiles.replaceChildren()
+ coreNotice.textContent=''
+ if(!pending){
+  const miss=feedback==='missed'
+  for(const letter of (miss?s.draft:p.core)){
+   const tile=document.createElement('b')
+   tile.textContent=letter
+   tiles.append(tile)
+  }
+  tiles.classList.toggle('wrong',miss)
+  tiles.classList.toggle('celebrate',feedback==='solved')
+  coreNotice.textContent=miss?'Incorrect guess.':(status==='solved'?'Correct! ':'')+'Core word: '+p.core
+  if(miss)revealTimer=setTimeout(()=>drawCore(),750)
+  return
+ }
+ for(let i=0;i<p.core.length;i++){
+  const box=document.createElement('input')
+  box.value=s.draft?.[i]||''
+  box.placeholder='_'
+  box.autocomplete='off'
+  box.autocapitalize='characters'
+  box.spellcheck=false
+  box.setAttribute('aria-label', 'Core letter '+(i+1)+' of '+p.core.length)
+  box.setAttribute('aria-describedby','coreLimit')
+  box.onfocus=box.onclick=()=>box.select()
+  box.onkeydown=e=>{
+   let next=i
+   if(e.key==='ArrowLeft')next--
+   else if(e.key==='ArrowRight')next++
+   else if(e.key==='Backspace'&&!box.value&&i){
+    next--
+    tiles.children[next].value=''
+    if(!saveDraft())return
+   }else return
+   e.preventDefault()
+   tiles.children[next]?.focus()
+  }
+  box.oninput=e=>{
+   const letters=clean(e.data||box.value).replace(/[^A-Z]/g,'')
+   box.value=letters[0]||''
+   for(let j=1;j<letters.length&&i+j<p.core.length;j++)tiles.children[i+j].value=letters[j]
+   if(saveDraft()&&letters.length)tiles.children[Math.min(i+letters.length,p.core.length-1)].focus()
+  }
+  tiles.append(box)
+ }
+ showSubmit()
+}
+function showSubmit(){
+ const ready=[...tiles.children].every(box=>box.value)
+ coreSubmit.hidden=!ready
+ corePrompt.hidden=ready
+}
+function canChallenge(){
+ if(sync()||over()||(s.challenge||'pending')!=='pending')return false
+ const latest=read(key)
+ if(latest&&JSON.stringify(latest)!==JSON.stringify(s)){
+  s=latest;render();return false
+ }
+ return true
+}
+function saveDraft(){
+ if(!canChallenge())return false
+ s.draft=Array.from(tiles.children,box=>box.value)
+ save(key,s)
+ showSubmit()
+ return true
+}
+function finishCore(reveal){
+ if(!canChallenge())return
+ const word=s.draft?.join('')||''
+ if(!reveal&&word.length!==p.core.length)return
+ s.challenge=reveal?'revealed':word===p.core?'solved':'missed'
+ save(key,s)
+ drawCore(s.challenge)
+}
 function sync(){
  if(day===today())return false
  day=today();p=schedule[day]||practice;key=gameKey(p)
@@ -100,7 +220,7 @@ function sync(){
  notice.hidden=!!p.id
  number.textContent=p.id?'Daily Puzzle #'+p.id:'Practice puzzle'
  date.textContent=new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})
- tiles.innerHTML=[...p.core].map(l=>'<b>'+l+'</b>').join('')
+
  foot.textContent=p.id?'':'Practice results stay out of your statistics.'
  render();return true
 }
@@ -122,6 +242,7 @@ function hint([,a,,custom]){
  return words.map(w=>w.length).join(' + ')+' letters · '+words.map(w=>[...w].map(c=>pos++===(start?0:p.core.length)?c:'_').join(' ')).join(' / ')
 }
 function render(message='',bad=false){
+ drawCore()
  const n=s.solved.length,c=p.clues[s.i]
  statusBar.innerHTML=`<div class=group><span>${n}/5 solved</span>${Array.from({length:5},(_,i)=>'<i class="dot '+(i<n?'done':'')+'"></i>').join('')}</div><div class=group><span>${s.pegs} peg${s.pegs===1?'':'s'} left</span>${[1,2].map(i=>`<svg width="17" height="26" viewBox="0 0 18 28"><path fill="${i<=s.pegs?'#7029a8':'#e5dfee'}" d="M4 14a8 8 0 1 1 10 0v10q-5 6-10 0z"/><path stroke="white" stroke-width="2" d="M4 16h10"/></svg>`).join('')}</div>`
  if(over()){

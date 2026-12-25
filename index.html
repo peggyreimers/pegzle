@@ -262,9 +262,9 @@ function act(type){
  if(type==='hint'){if(s.hint>=0)return;s.hint=s.i}
  if(type==='guess'){
  const a=clean(value);if(!a)return
- const withoutThe=clean(value.replace(/^\s*the\s+/i,''))
+ const withoutArticle=clean(value.replace(/^\s*(?:the|an|a)\s+/i,''))
  const [,answer,alts=[]]=p.clues[s.i]
- if([answer,...alts].some(v=>clean(v)===a||clean(v)===withoutThe)){s.solved.push(s.i);advance=true;message='Nice work! '+answer+' is right.'}
+ if([answer,...alts].some(v=>clean(v)===a||clean(v)===withoutArticle)){s.solved.push(s.i);advance=true;message='Nice work! '+answer+' is right.'}
  else {s.pegs--;bad=true;message='Almost there! Try again or skip.'}
  peg.setAttribute('class','');void peg.getBoundingClientRect();peg.setAttribute('class',bad?'try':'yay')
  smile.setAttribute('d',bad?'M69 76Q76 80 83 76':'M65 73Q76 94 87 73')

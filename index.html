@@ -90,7 +90,7 @@ dialog{text-align:left;padding:24px;margin:22px auto;color:inherit}dialog{width:
   <ul>
     <li>Use the CORE word to solve five clues.</li>
     <li>Each answer is a word or phrase containing the CORE letters.</li>
-    <li>You have two pegs. Each incorrect guess costs one peg.</li>
+    <li>You have three pegs. Each incorrect guess costs one peg.</li>
     <li>You get one free hint.</li>
     <li>Skip any clue without penalty and return to it later.</li>
     <li>Solve all five clues before losing your pegs.</li>
@@ -130,7 +130,20 @@ const today=()=>new Date().toLocaleDateString('sv-SE'),clean=v=>v.toUpperCase().
 let day,p,s,key,volatile=false,memory={}
 function read(k){try{return JSON.parse(localStorage.getItem(k))}catch{return memory[k]}}
 function save(k,v){memory[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch{volatile=true;foot.textContent='Storage unavailable. Progress lasts only in this tab.'}}
-function fresh(){return {i:0,solved:[],pegs:2,hint:-1,challenge:'pending',draft:[]}}
+const MAX_PEGS=3
+// Older completed games retain their original peg count; unfinished games keep mistakes already made.
+const pegLimit=g=>g.maxPegs??2
+function fresh(){return {i:0,solved:[],pegs:MAX_PEGS,maxPegs:MAX_PEGS,hint:-1,challenge:'pending',draft:[]}}
+function loadGame(k){
+ const g=read(k)
+ if(!g)return fresh()
+ if(g.maxPegs==null&&g.pegs>0&&g.solved.length<5){
+  g.pegs+=MAX_PEGS-pegLimit(g)
+  g.maxPegs=MAX_PEGS
+  save(k,g)
+ }
+ return g
+}
 let revealTimer
 function drawCore(feedback=''){
  clearTimeout(revealTimer)
@@ -216,7 +229,7 @@ function finishCore(reveal){
 function sync(){
  if(day===today())return false
  day=today();p=schedule[day]||practice;key=gameKey(p)
- s=read(key)||fresh();popup.close()
+ s=loadGame(key);popup.close()
  notice.hidden=!!p.id
  number.textContent=p.id?'Daily Puzzle #'+p.id:'Practice puzzle'
  date.textContent=new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})
@@ -230,7 +243,7 @@ function panel(i){
  sync()
  const games=Object.entries(schedule).filter(([d])=>d<=day).map(([,g])=>read(gameKey(g))).filter(g=>g&&(!g.pegs||g.solved.length===5))
  const wins=games.filter(g=>g.pegs)
- content.innerHTML=[document.getElementById('how-to-play').innerHTML,`<h2>Statistics</h2>Daily puzzles on this browser<div class=item>Completed · ${games.length}</div><div class=item>Won · ${wins.length}</div><div class=item>Win rate · ${Math.round(100*wins.length/(games.length||1))}%</div><div class=item>Two-peg wins · ${wins.filter(g=>g.pegs===2).length}</div>`,'<h2>Pegboard</h2>'+board()][i]
+ content.innerHTML=[document.getElementById('how-to-play').innerHTML,`<h2>Statistics</h2>Daily puzzles on this browser<div class=item>Completed · ${games.length}</div><div class=item>Won · ${wins.length}</div><div class=item>Win rate · ${Math.round(100*wins.length/(games.length||1))}%</div><div class=item>No-mistake wins · ${wins.filter(g=>g.pegs===pegLimit(g)).length}</div>`,'<h2>Pegboard</h2>'+board()][i]
  popup.setAttribute('aria-label',content.querySelector('h2').textContent)
  popup.scrollTop=0
  popup.showModal()
@@ -244,7 +257,7 @@ function hint([,a,,custom]){
 function render(message='',bad=false){
  drawCore()
  const n=s.solved.length,c=p.clues[s.i]
- statusBar.innerHTML=`<div class=group><span>${n}/5 solved</span>${Array.from({length:5},(_,i)=>'<i class="dot '+(i<n?'done':'')+'"></i>').join('')}</div><div class=group><span>${s.pegs} peg${s.pegs===1?'':'s'} left</span>${[1,2].map(i=>`<svg width="17" height="26" viewBox="0 0 18 28"><path fill="${i<=s.pegs?'#7029a8':'#e5dfee'}" d="M4 14a8 8 0 1 1 10 0v10q-5 6-10 0z"/><path stroke="white" stroke-width="2" d="M4 16h10"/></svg>`).join('')}</div>`
+ statusBar.innerHTML=`<div class=group><span>${n}/5 solved</span>${Array.from({length:5},(_,i)=>'<i class="dot '+(i<n?'done':'')+'"></i>').join('')}</div><div class=group><span>${s.pegs} peg${s.pegs===1?'':'s'} left</span>${Array.from({length:pegLimit(s)},(_,i)=>i+1).map(i=>`<svg width="17" height="26" viewBox="0 0 18 28"><path fill="${i<=s.pegs?'#7029a8':'#e5dfee'}" d="M4 14a8 8 0 1 1 10 0v10q-5 6-10 0z"/><path stroke="white" stroke-width="2" d="M4 16h10"/></svg>`).join('')}</div>`
  if(over()){
  play.innerHTML='<div id=result><h1>'+(n===5?'You pegged all five!':'Out of pegs!')+'</h1>'+ (n===5?'Beautifully solved.':'You solved '+n+' of 5. Thanks for playing!')+board()+(!p.id?'<button onclick="resetPractice()">Practice again</button>':'<button onclick="panel(1)">Statistics</button>')+'</div>';return
  }

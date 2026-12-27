@@ -119,6 +119,7 @@ dialog{text-align:left;padding:24px;margin:22px auto;color:inherit}dialog{width:
 </template>
 <dialog id=popup><button class=close aria-label=Close onclick="popup.close()">×</button><div id=content></div></dialog>
 <script>
+// Review alternate answers for every clue before scheduling (see AGENTS.md).
 const schedule={
 '2026-12-23':{id:'001',core:'MOON',clues:[
 ['A trip for two after “I do”','HONEYMOON'],
@@ -149,14 +150,14 @@ const schedule={
 ["A kitchen appliance that takes its sweet time","CROCK-POT",[],"slow cooker"]
 ]},
 "2026-12-27":{id:"005",core:"CHAT",clues:[
-["The generative AI tool created by OpenAI","CHATGPT"],
+["The generative AI tool created by OpenAI","CHATGPT",["OPENAI CHATGPT","OPENAI'S CHATGPT"]],
 ["Small talk about nothing big","CHITCHAT"],
 ["A messaging app with a vanishing act","SNAPCHAT"],
-["A destination for a famous choo-choo","CHATTANOOGA"],
+["A destination for a famous choo-choo","CHATTANOOGA",["CHATTANOOGA TENNESSEE","CHATTANOOGA TN"]],
 ["Living large in the French countryside","CHATEAU",[],"pronunciation is tricky"]
 ]},
 "2026-12-28":{id:"006",core:"VAN",clues:[
-["A Dutch painter who put his own spin on the night sky","VINCENT VAN GOGH",["VAN GOGH"]],
+["A Dutch painter who put his own spin on the night sky","VINCENT VAN GOGH",["VAN GOGH","VINCENT WILLEM VAN GOGH"]],
 ["A rock band that told us to Jump","VAN HALEN"],
 ["A woman who made a career out of turning letters","VANNA WHITE"],
 ["Travelers on wheels who stick together","CARAVAN"],
@@ -164,9 +165,9 @@ const schedule={
 ]},
 "2026-12-29":{id:"007",core:"DRUM",clues:[
 ["The sound before the big reveal","DRUMROLL",["DRUMROLL PLEASE"]],
-["Found in a marching band or a bucket of KFC","DRUMSTICK"],
-["Follow your own rhythm in life","MARCH TO THE BEAT OF YOUR OWN DRUM",["MARCH TO THE BEAT OF A DIFFERENT DRUMMER","MARCH TO A DIFFERENT DRUMMER","MARCH TO THE BEAT OF YOUR OWN DRUMMER","MARCH TO YOUR OWN DRUM","MARCH TO YOUR OWN DRUMMER"]],
-["A musical instrument that gives metal a tropical beat","STEEL DRUM"],
+["Found in a marching band or a bucket of KFC","DRUMSTICK",["DRUMSTICKS"]],
+["Follow your own rhythm in life","MARCH TO THE BEAT OF YOUR OWN DRUM",["MARCH TO THE BEAT OF A DIFFERENT DRUMMER","MARCH TO A DIFFERENT DRUMMER","MARCH TO THE BEAT OF YOUR OWN DRUMMER","MARCH TO YOUR OWN DRUM","MARCH TO YOUR OWN DRUMMER","MARCH TO THE BEAT OF A DIFFERENT DRUM","MARCH TO A DIFFERENT DRUM","MARCH TO THE BEAT OF THEIR OWN DRUM"]],
+["A musical instrument that gives metal a tropical beat","STEEL DRUM",["STEEL DRUMS"]],
 ["A real head-scratcher","CONUNDRUM"]
 ]},
 "2026-12-30":{id:"008",core:"APPLE",clues:[
@@ -178,16 +179,16 @@ const schedule={
 ]},
 "2026-12-31":{id:"009",core:"GO",clues:[
 ["Four words that cost you $200 in Monopoly","DO NOT PASS GO",["DON'T PASS GO","DO NOT PASS GO DO NOT COLLECT $200"]],
-["A city with a windy reputation","CHICAGO"],
+["A city with a windy reputation","CHICAGO",["CHICAGO ILLINOIS","CHICAGO IL"]],
 ["A toy that keeps kids jumping","POGO STICK"],
-["An Italian cheese feeling blue","GORGONZOLA"],
-["It takes two","TANGO",[],"a dance"]
+["An Italian cheese feeling blue","GORGONZOLA",["GORGONZOLA CHEESE"]],
+["It takes two","TANGO",["IT TAKES TWO TO TANGO","TWO TO TANGO"],"a dance"]
 ]},
 "2027-01-01":{id:"010",core:"SEVEN",numericCore:true,clues:[
 ["Snow White's roomies","SEVEN DWARFS",["7 DWARFS","SEVEN DWARVES","7 DWARVES"]],
 ["Two numbers that echoed through school hallways","SIX SEVEN",["6 7","SIX SEVEN (6-7)"]],
 ["Where you can satisfy a craving for a Slurpee","7-ELEVEN",["7-11","SEVEN ELEVEN"]],
-["Three digits with a license to kill","007",["DOUBLE O SEVEN","DOUBLE OH SEVEN"]],
+["Three digits with a license to kill","007",["DOUBLE O SEVEN","DOUBLE OH SEVEN","DOUBLE ZERO SEVEN","ZERO ZERO SEVEN","DOUBLE O 7","DOUBLE OH 7"]],
 ["When baseball fans give their seats a break","SEVENTH INNING STRETCH",["7TH INNING STRETCH"]]
 ]}}
 const gameKey=g=>g.id?'pegzle-'+g.id+'-'+g.core:'pegzle-practice'

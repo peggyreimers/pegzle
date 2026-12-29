@@ -136,14 +136,14 @@ const schedule={
 ['The original Google for local businesses','YELLOW PAGES']
 ]},
 '2026-12-25':{id:'003',core:'JOLLY',clues:[
-['A candy that comes in watermelon and blue raspberry','JOLLY RANCHER'],
+['A candy that comes in watermelon and blue raspberry','JOLLY RANCHER',['JOLLY RANCHERS']],
 ['A towering fellow who wants you to eat your vegetables','JOLLY GREEN GIANT'],
 ["A Burl Ives holiday tune that's part greenery and part cheer",'A HOLLY JOLLY CHRISTMAS'],
-['A song of praise that nobody can deny',"FOR HE'S A JOLLY GOOD FELLOW"],
+['A song of praise that nobody can deny',"FOR HE'S A JOLLY GOOD FELLOW",["FOR SHE'S A JOLLY GOOD FELLOW","FOR THEY'RE A JOLLY GOOD FELLOW","FOR THEY'RE JOLLY GOOD FELLOWS"]],
 ['Bad news flying from a mast','JOLLY ROGER',['JOLLY ROGER FLAG']]
 ]},
 "2026-12-26":{id:"004",core:"ROCK",clues:[
-["Two hands, three moves, and a winner or a draw","ROCK PAPER SCISSORS",[],"shoot"],
+["Two hands, three moves, and a winner or a draw","ROCK PAPER SCISSORS",["ROCK SCISSORS PAPER","PAPER ROCK SCISSORS","PAPER SCISSORS ROCK","SCISSORS ROCK PAPER","SCISSORS PAPER ROCK"],"shoot"],
 ["Chocolate, marshmallows, nuts, deliciousness but no pavement","ROCKY ROAD ICE CREAM",["ROCKY ROAD"],"cold treat"],
 ["A Philadelphia underdog with a knockout career","ROCKY BALBOA",["ROCKY"]],
 ["Music to a Tennessee Vol's ears","ROCKY TOP",["ROCKY TOP TENNESSEE"],"fight song"],
@@ -385,7 +385,7 @@ function render(message='',bad=false){
  const n=s.solved.length,c=p.clues[s.i]
  statusBar.innerHTML=`<div class=group><span>${n}/5 solved</span>${Array.from({length:5},(_,i)=>'<i class="dot '+(i<n?'done':'')+'"></i>').join('')}</div><div class=group><span>${s.pegs} peg${s.pegs===1?'':'s'} left</span>${Array.from({length:pegLimit(s)},(_,i)=>i+1).map(i=>`<svg width="17" height="26" viewBox="0 0 18 28"><path fill="${i<=s.pegs?'#7029a8':'#e5dfee'}" d="M4 14a8 8 0 1 1 10 0v10q-5 6-10 0z"/><path stroke="white" stroke-width="2" d="M4 16h10"/></svg>`).join('')}</div>`
  if(over()){
- play.innerHTML='<div id=result><h1>'+(n===5?'You pegged all five!':'Out of pegs!')+'</h1>'+ (n===5?'Beautifully solved.':'You solved '+n+' of 5. Thanks for playing!')+board()+(!p.id?'<button onclick="resetPractice()">Practice again</button>':'<button onclick="panel(1)">Statistics</button>')+'</div>';return
+ play.innerHTML='<div id=result><h1>'+(n===5?'You pegged all five!':'Out of pegs!')+'</h1>'+ (n===5?winCheer(p):'You solved '+n+' of 5. Thanks for playing!')+board()+(!p.id?'<button onclick="resetPractice()">Practice again</button>':'<button onclick="panel(1)">Statistics</button>')+'</div>';return
  }
  play.innerHTML=`<form><small>CLUE ${s.i+1} OF 5</small><h1 id=question>${c[0]}</h1><div id=tip>${s.hint===s.i?hint(c):''}</div>
  <input id=guess aria-labelledby=question placeholder="Type your answer" autocomplete=off spellcheck=false>
@@ -394,10 +394,31 @@ function render(message='',bad=false){
 }
 function resetPractice(){if(!sync()&&!p.id){s=fresh();save(key,s);render()}}
 const withoutArticle=v=>clean(v.replace(/^\s*(?:the|an|a)\s+/i,''))
-function matchesAnswer(value,answer,alts=[]){
- const input=clean(value),short=withoutArticle(value)
- return !!input&&[answer,...alts].some(v=>input===clean(v)||(short&&short===withoutArticle(v)))
+// Expand common contractions without changing possessives or unrelated words.
+const contractions={
+ "I'M":"I AM","YOU'RE":"YOU ARE","HE'S":"HE IS","SHE'S":"SHE IS","IT'S":"IT IS","WE'RE":"WE ARE","THEY'RE":"THEY ARE",
+ "THAT'S":"THAT IS","THERE'S":"THERE IS","WHAT'S":"WHAT IS","WHO'S":"WHO IS","HERE'S":"HERE IS",
+ "I'VE":"I HAVE","YOU'VE":"YOU HAVE","WE'VE":"WE HAVE","THEY'VE":"THEY HAVE",
+ "I'LL":"I WILL","YOU'LL":"YOU WILL","HE'LL":"HE WILL","SHE'LL":"SHE WILL","IT'LL":"IT WILL","WE'LL":"WE WILL","THEY'LL":"THEY WILL",
+ "DON'T":"DO NOT","DOESN'T":"DOES NOT","DIDN'T":"DID NOT","ISN'T":"IS NOT","AREN'T":"ARE NOT","WASN'T":"WAS NOT","WEREN'T":"WERE NOT",
+ "CAN'T":"CANNOT","COULDN'T":"COULD NOT","WON'T":"WILL NOT","WOULDN'T":"WOULD NOT","SHOULDN'T":"SHOULD NOT","MUSTN'T":"MUST NOT",
+ "HAVEN'T":"HAVE NOT","HASN'T":"HAS NOT","HADN'T":"HAD NOT","LET'S":"LET US"
 }
+const expandContractions=v=>v.toUpperCase().replace(/[’‘]/g,"'").replace(/\b[A-Z]+(?:'[A-Z]+)+\b/g,w=>contractions[w]??w)
+function answerForms(v){
+ const expanded=expandContractions(v)
+ return [clean(v),withoutArticle(v),clean(expanded),withoutArticle(expanded)].filter(Boolean)
+}
+function matchesAnswer(value,answer,alts=[]){
+ const input=new Set(answerForms(value))
+ return input.size>0&&[answer,...alts].some(v=>answerForms(v).some(form=>input.has(form)))
+}
+// Stable rotation keeps feedback varied, including after reopening a puzzle.
+const clueCheers=['Nice work!','You nailed it!','Nicely pegged!','Spot on!','That’s the one!','Way to go!','Well done!']
+const winCheers=['Beautifully solved!','Five for five!','You’re a puzzle pro!','That’s a wrap!','Look at you go!','You made every clue count!','Peg-tastic!']
+function puzzleOffset(puzzle){return puzzle.id?Number(puzzle.id)-1:0}
+function clueCheer(puzzle,count){return clueCheers[(puzzleOffset(puzzle)+count-1)%clueCheers.length]}
+function winCheer(puzzle){return winCheers[puzzleOffset(puzzle)%winCheers.length]}
 function act(type){
  if(sync()||over())return
  const saved=read(key)
@@ -407,7 +428,7 @@ function act(type){
  if(type==='guess'){
  const a=clean(value);if(!a)return
  const [,answer,alts=[]]=p.clues[s.i]
- if(matchesAnswer(value,answer,alts)){s.solved.push(s.i);advance=true;message='Nice work! '+answer+' is right.'}
+ if(matchesAnswer(value,answer,alts)){s.solved.push(s.i);advance=true;message=clueCheer(p,s.solved.length)+' '+answer+' is right.'}
  else {s.pegs--;bad=true;message='Almost there! Try again or skip.'}
  peg.setAttribute('class','');void peg.getBoundingClientRect();peg.setAttribute('class',bad?'try':'yay')
  smile.setAttribute('d',bad?'M69 76Q76 80 83 76':'M65 73Q76 94 87 73')

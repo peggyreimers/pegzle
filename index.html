@@ -172,11 +172,11 @@ const schedule={
 ["A real head-scratcher","CONUNDRUM"]
 ]},
 "2026-12-30":{id:"008",core:"APPLE",clues:[
-["A nickname for the city that never sleeps","BIG APPLE"],
-["A tropical fruit with a spiky hairdo","PINEAPPLE"],
-["A bump that bobs when you swallow","ADAM'S APPLE",["ADAM APPLE"]],
-["Family resemblance explained by gravity","THE APPLE DOESN'T FALL FAR FROM THE TREE",["APPLE DOESN'T FALL FAR FROM THE TREE","THE APPLE DOES NOT FALL FAR FROM THE TREE","APPLE DOES NOT FALL FAR FROM THE TREE"]],
-["A drink with a side of trivia under its cap","SNAPPLE"]
+["New York City's famous nickname","BIG APPLE"],
+["A tropical fruit with a crown of spiky leaves","PINEAPPLE",["PINEAPPLES"]],
+["The noticeable bump at the front of the throat","ADAM'S APPLE",["ADAM APPLE"]],
+["A saying about children taking after their parents","THE APPLE DOESN'T FALL FAR FROM THE TREE",["APPLE DOESN'T FALL FAR FROM THE TREE","THE APPLE DOES NOT FALL FAR FROM THE TREE","APPLE DOES NOT FALL FAR FROM THE TREE"]],
+["A beverage brand known for fun facts under its caps","SNAPPLE",["SNAPPLE TEA","SNAPPLE ICED TEA"]]
 ]},
 "2026-12-31":{id:"009",core:"GO",clues:[
 ["Four words that cost you $200 in Monopoly","DO NOT PASS GO",["DON'T PASS GO","DO NOT PASS GO DO NOT COLLECT $200"]],
@@ -418,6 +418,11 @@ function matchesAnswer(value,answer,alts=[]){
  if(answer==='MARCH TO THE BEAT OF YOUR OWN DRUM'){
   const words=value.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase()
   if(/\bMARCH\b/.test(words)&&/\b(?:BEAT|DRUMBEAT)S?\b/.test(words)&&/\bDRUM(?:MER|BEAT)?S?\b/.test(words))return true
+ }
+ // Accept natural variations of this saying using its four required words.
+ if(answer==="THE APPLE DOESN'T FALL FAR FROM THE TREE"){
+  const words=value.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase()
+  if(/\bAPPLES?\b/.test(words)&&/\bFALLS?\b/.test(words)&&/\bFAR\b/.test(words)&&/\bTREES?\b/.test(words))return true
  }
  const input=new Set(answerForms(value))
  return input.size>0&&[answer,...alts].some(v=>answerForms(v).some(form=>input.has(form)))

@@ -17,10 +17,11 @@ small{display:block;font-size:13px;letter-spacing:2px;font-weight:1000;color:var
 @keyframes hop{50%{transform:translateY(-13px) rotate(-6deg)}}@keyframes nod{50%{transform:rotate(6deg)}}
 @media(prefers-reduced-motion:no-preference){.yay{animation:hop .52s twice}.try{animation:nod .55s}}
 .row{padding:19px 6%;border-bottom:1px solid #efeaf6;font-size:15px}.group{gap:6px}.dot{height:13px;width:13px;background:#ebe6f3;border-radius:50%}.done{background:var(--t)}.row span{margin-right:5px}
-form,#result{padding:26px 7% 28px}h1{font-size:clamp(23px,4vw,29px);line-height:1.22;letter-spacing:-.6px;font-weight:900;margin:10px auto 24px;text-wrap:balance}
+form,#result,#correctFeedback{padding:26px 7% 28px}h1{font-size:clamp(23px,4vw,29px);line-height:1.22;letter-spacing:-.6px;font-weight:900;margin:10px auto 24px;text-wrap:balance}
 input{width:100%;padding:15px;border:2px solid #ded5eb;font-size:19px;text-align:center;outline-color:var(--p)}input::placeholder{color:#9386a5;font-weight:600}
 .actions{margin-top:15px}.actions button{border:1.5px solid #ded2eb;flex:1;height:52px}.primary,.actions .primary{background:var(--p);color:white;flex:1.6;border:0;box-shadow:0 3px #511789}.primary:hover{background:#8237ba}
 #msg:not(:empty),#tip:not(:empty){margin:12px auto;color:#087670}#msg.bad{color:#a03763}
+#correctFeedback h1{color:#087670;margin-bottom:12px}#correctFeedback p{margin:0 0 22px;font-size:19px;overflow-wrap:anywhere}#correctFeedback .actions{max-width:320px;margin-inline:auto}
 dialog{text-align:left;padding:24px;margin:22px auto;color:inherit}dialog{width:min(94%,520px);margin:auto;overflow:auto}dialog::backdrop{background:#21103666}h2{margin:0 0 14px;font-weight:950;color:var(--p);letter-spacing:-.6px}ul{padding-left:20px}li{margin:6px 0}li::marker{color:#109e98}.close{float:right;font-size:24px;width:44px;height:44px}.item{background:#f6f2fe;border-radius:12px;padding:13px;margin-top:8px}.item b{display:block;color:var(--p)}footer{margin:20px;color:#766887;font-size:14px}
 @media(max-width:600px){nav button span{display:none}nav,nav div{gap:2px}strong{font-size:33px}main{margin:18px auto}section,.row{font-size:13px}.row{padding:15px 4%}.dot{width:10px;height:10px}.group{gap:4px}.hero{height:32vw;min-height:108px;padding-top:5vw}.tiles{gap:4px;margin-top:7px}.tiles b{width:10vw;line-height:11vw;font-size:7vw;border-radius:8px}#peg{left:0;width:25%}.actions{gap:6px}.actions button{padding:5px;font-size:15px;gap:4px}form{padding:22px 4%}small{font-size:11px}dialog{font-size:15px;padding:17px}h2{font-size:21px}}
 .tiles{width:46%;margin-inline:auto;gap:min(1vw,6px)}
@@ -387,6 +388,9 @@ function render(message='',bad=false){
  if(over()){
  play.innerHTML='<div id=result><h1>'+(n===5?'You pegged all five!':'Out of pegs!')+'</h1>'+ (n===5?winCheer(p):'You solved '+n+' of 5. Thanks for playing!')+board()+(!p.id?'<button onclick="resetPractice()">Practice again</button>':'<button onclick="panel(1)">Statistics</button>')+'</div>';return
  }
+ if(s.pendingNext){
+  play.innerHTML=`<div id=correctFeedback><small>CLUE ${s.i+1} OF 5</small><h1 role=status>${clueCheer(p,n)}</h1><p><b>${c[1]}</b> is right.</p><div class=actions><button id=nextClue class=primary onclick="act('next')">Next Clue ${icon(5)}</button></div></div>`;return
+ }
  play.innerHTML=`<form><small>CLUE ${s.i+1} OF 5</small><h1 id=question>${c[0]}</h1><div id=tip>${s.hint===s.i?hint(c):''}</div>
  <input id=guess aria-labelledby=question placeholder="Type your answer" autocomplete=off spellcheck=false>
  <div class=actions><button type=button onclick="act('hint')" ${s.hint>=0?'disabled':''}>${icon(3)} Hint</button><button class=primary>Submit ${icon(5)}</button><button type=button onclick="act('skip')">Skip ${icon(4)}</button></div><div id=msg role=status class="${bad?'bad':''}">${message}</div></form>`
@@ -423,19 +427,31 @@ function act(type){
  if(sync()||over())return
  const saved=read(key)
  if(saved&&JSON.stringify(saved)!==JSON.stringify(s)){s=saved;render();return}
+ if(type==='next'){
+  if(!s.pendingNext)return
+  delete s.pendingNext
+  do{s.i=(s.i+1)%5}while(s.solved.includes(s.i))
+  save(key,s);render()
+  document.getElementById('guess')?.focus()
+  return
+ }
+ if(s.pendingNext)return
  let message='',bad=false,advance=type==='skip',value=guess.value
  if(type==='hint'){if(s.hint>=0)return;s.hint=s.i}
  if(type==='guess'){
  const a=clean(value);if(!a)return
  const [,answer,alts=[]]=p.clues[s.i]
- if(matchesAnswer(value,answer,alts)){s.solved.push(s.i);advance=true;message=clueCheer(p,s.solved.length)+' '+answer+' is right.'}
+ if(matchesAnswer(value,answer,alts)){s.solved.push(s.i);if(!over())s.pendingNext=true}
  else {s.pegs--;bad=true;message='Almost there! Try again or skip.'}
  peg.setAttribute('class','');void peg.getBoundingClientRect();peg.setAttribute('class',bad?'try':'yay')
  smile.setAttribute('d',bad?'M69 76Q76 80 83 76':'M65 73Q76 94 87 73')
  }
  if(advance&&!over()){let old=s.i;do{s.i=(s.i+1)%5}while(s.solved.includes(s.i));if(old===s.i)message='Just this one left!'}
  save(key,s);render(message,bad)
- if(!over()){if(type==='hint')guess.value=value;if(type==='guess')guess.focus()}
+ if(!over()){
+  if(s.pendingNext)document.getElementById('nextClue')?.focus()
+  else{if(type==='hint')guess.value=value;if(type==='guess')guess.focus()}
+ }
 }
 sync();setInterval(sync,1000)
 onfocus=sync

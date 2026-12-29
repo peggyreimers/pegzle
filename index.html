@@ -414,6 +414,11 @@ function answerForms(v){
  return [clean(v),withoutArticle(v),clean(expanded),withoutArticle(expanded)].filter(Boolean)
 }
 function matchesAnswer(value,answer,alts=[]){
+ // This idiom has many natural word orders. Keep keyword matching local to it.
+ if(answer==='MARCH TO THE BEAT OF YOUR OWN DRUM'){
+  const words=value.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase()
+  if(/\bMARCH\b/.test(words)&&/\b(?:BEAT|DRUMBEAT)S?\b/.test(words)&&/\bDRUM(?:MER|BEAT)?S?\b/.test(words))return true
+ }
  const input=new Set(answerForms(value))
  return input.size>0&&[answer,...alts].some(v=>answerForms(v).some(form=>input.has(form)))
 }

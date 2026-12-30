@@ -112,7 +112,7 @@ dialog{text-align:left;padding:24px;margin:22px auto;color:inherit}dialog{width:
     <li>Use the CORE word to solve five clues.</li>
     <li>Each answer is a word or phrase containing the CORE letters.</li>
     <li>You have three pegs. Each incorrect guess costs one peg.</li>
-    <li>You get one free hint.</li>
+    <li>Each clue has its own free hint. Use as many as you like without losing a peg.</li>
     <li>Skip any clue without penalty and return to it later.</li>
     <li>Solve all five clues before losing your pegs.</li>
     <li>Take your time. There's no timer!</li>
@@ -204,7 +204,10 @@ function save(k,v){memory[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}cat
 const MAX_PEGS=3
 // Older completed games retain their original peg count; unfinished games keep mistakes already made.
 const pegLimit=g=>g.maxPegs??2
-function fresh(){return {i:0,solved:[],pegs:MAX_PEGS,maxPegs:MAX_PEGS,hint:-1,challenge:'pending',draft:[]}}
+// Preserve the hint already used in an older saved game.
+function usedHints(){return s.hintMask??(s.hint>=0?1<<s.hint:0)}
+function shownHint(){return !!(usedHints()&(1<<s.i))}
+function fresh(){return {i:0,solved:[],pegs:MAX_PEGS,maxPegs:MAX_PEGS,hintMask:0,challenge:'pending',draft:[]}}
 function loadGame(k){
  const g=read(k)
  if(!g)return fresh()
@@ -386,14 +389,14 @@ function render(message='',bad=false){
  const n=s.solved.length,c=p.clues[s.i]
  statusBar.innerHTML=`<div class=group><span>${n}/5 solved</span>${Array.from({length:5},(_,i)=>'<i class="dot '+(i<n?'done':'')+'"></i>').join('')}</div><div class=group><span>${s.pegs} peg${s.pegs===1?'':'s'} left</span>${Array.from({length:pegLimit(s)},(_,i)=>i+1).map(i=>`<svg width="17" height="26" viewBox="0 0 18 28"><path fill="${i<=s.pegs?'#7029a8':'#e5dfee'}" d="M4 14a8 8 0 1 1 10 0v10q-5 6-10 0z"/><path stroke="white" stroke-width="2" d="M4 16h10"/></svg>`).join('')}</div>`
  if(over()){
- play.innerHTML='<div id=result><h1>'+(n===5?'You pegged all five!':'Out of pegs!')+'</h1>'+ (n===5?winCheer(p):'You solved '+n+' of 5. Thanks for playing!')+board()+(!p.id?'<button onclick="resetPractice()">Practice again</button>':'<button onclick="panel(1)">Statistics</button>')+'</div>';return
+ play.innerHTML='<div id=result><h1>'+(n===5?'You pegged all five!':'Out of pegs!')+'</h1>'+ (n===5?winCheer(p):'You solved '+n+' of 5. Thanks for playing!')+'<p>Hints used: '+usedHints().toString(2).replaceAll('0','').length+' of 5</p>'+board()+(!p.id?'<button onclick="resetPractice()">Practice again</button>':'<button onclick="panel(1)">Statistics</button>')+'</div>';return
  }
  if(s.pendingNext){
   play.innerHTML=`<div id=correctFeedback><small>CLUE ${s.i+1} OF 5</small><h1 role=status>${clueCheer(p,n)}</h1><p><b>${c[1]}</b> is right.</p><div class=actions><button id=nextClue class=primary onclick="act('next')">Next Clue ${icon(5)}</button></div></div>`;return
  }
- play.innerHTML=`<form><small>CLUE ${s.i+1} OF 5</small><h1 id=question>${c[0]}</h1><div id=tip>${s.hint===s.i?hint(c):''}</div>
+ play.innerHTML=`<form><small>CLUE ${s.i+1} OF 5</small><h1 id=question>${c[0]}</h1><div id=tip>${shownHint()?hint(c):''}</div>
  <input id=guess aria-labelledby=question placeholder="Type your answer" autocomplete=off spellcheck=false>
- <div class=actions><button type=button onclick="act('hint')" ${s.hint>=0?'disabled':''}>${icon(3)} Hint</button><button class=primary>Submit ${icon(5)}</button><button type=button onclick="act('skip')">Skip ${icon(4)}</button></div><div id=msg role=status class="${bad?'bad':''}">${message}</div></form>`
+ <div class=actions><button type=button onclick="act('hint')" ${shownHint()?'disabled':''}>${icon(3)} Hint</button><button class=primary>Submit ${icon(5)}</button><button type=button onclick="act('skip')">Skip ${icon(4)}</button></div><div id=msg role=status class="${bad?'bad':''}">${message}</div></form>`
  play.querySelector('form').onsubmit=e=>{e.preventDefault();act('guess')}
 }
 function resetPractice(){if(!sync()&&!p.id){s=fresh();save(key,s);render()}}
@@ -450,7 +453,7 @@ function reportMove(index,bad,skip){
  if(bad)m.miss|=1<<index
  m.rev++
  s.sharedStats=m
- const data={player,puzzle:p.id,core:p.core,solved:s.solved.reduce((n,j)=>n|(1<<j),0),left:s.pegs,hint:s.hint,skips:m.skips,miss:m.miss,rev:m.rev}
+ const data={player,puzzle:p.id,core:p.core,solved:s.solved.reduce((n,j)=>n|(1<<j),0),left:s.pegs,hint:5+usedHints(),skips:m.skips,miss:m.miss,rev:m.rev}
  try{fetch('https://pegzle-stats-pr.preimers589647.chatgpt.site/report',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body:JSON.stringify(data)}).catch(()=>{})}catch{}
 }
 function act(type){
@@ -467,7 +470,7 @@ function act(type){
  }
  if(s.pendingNext)return
  let message='',bad=false,advance=type==='skip',value=guess.value
- if(type==='hint'){if(s.hint>=0)return;s.hint=s.i}
+ if(type==='hint'){if(shownHint())return;s.hintMask=usedHints()|(1<<s.i)}
  if(type==='guess'){
  const a=clean(value);if(!a)return
  const [,answer,alts=[]]=p.clues[s.i]

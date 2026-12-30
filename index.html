@@ -105,7 +105,7 @@ dialog{text-align:left;padding:24px;margin:22px auto;color:inherit}dialog{width:
 <p id=numberRule hidden>For this special Pegzle, the CORE word can also appear as a number.</p>
 <div id=statusBar class=row></div><div id=play></div></article>
 
-<footer id=foot></footer></main>
+<aside style="margin:16px auto 0;text-align:center;font-size:14px;max-width:420px"><label style="cursor:pointer;font-weight:700"><input type=checkbox id=shareStats style="width:17px;height:17px;vertical-align:middle;accent-color:#6236a6"> Share my game stats with Peggy</label><details><summary style="cursor:pointer">What gets shared?</summary>On your next move and future moves, Pegzle sends your puzzle progress, pegs, hint use, skips and misses with a random browser ID. No typed guesses, names or emails. Uncheck to stop future sharing. Previously sent results stay in the totals. Practice games are excluded.</details></aside><footer id=foot></footer></main>
 <template id="how-to-play">
   <h2>How to Play</h2>
   <ul>
@@ -433,6 +433,26 @@ const winCheers=['Beautifully solved!','Five for five!','You’re a puzzle pro!'
 function puzzleOffset(puzzle){return puzzle.id?Number(puzzle.id)-1:0}
 function clueCheer(puzzle,count){return clueCheers[(puzzleOffset(puzzle)+count-1)%clueCheers.length]}
 function winCheer(puzzle){return winCheers[puzzleOffset(puzzle)%winCheers.length]}
+const shareChoice=document.getElementById('shareStats'),shareKey='pegzle-sharing-v1'
+shareChoice.checked=!!read(shareKey)
+shareChoice.onchange=()=>{
+ try{
+ if(shareChoice.checked) localStorage.setItem(shareKey,JSON.stringify(crypto.randomUUID().replaceAll('-','')))
+ else localStorage.removeItem(shareKey)
+ }catch{shareChoice.checked=false;foot.textContent='Sharing unavailable in this browser.'}
+}
+function reportMove(index,bad,skip){
+ if(!p.id)return
+ const player=read(shareKey)
+ if(!player||!shareChoice.checked)return
+ const m=s.sharedStats||{rev:0,skips:0,miss:0}
+ if(skip)m.skips|=1<<index
+ if(bad)m.miss|=1<<index
+ m.rev++
+ s.sharedStats=m
+ const data={player,puzzle:p.id,core:p.core,solved:s.solved.reduce((n,j)=>n|(1<<j),0),left:s.pegs,hint:s.hint,skips:m.skips,miss:m.miss,rev:m.rev}
+ try{fetch('https://pegzle-stats-pr.preimers589647.chatgpt.site/report',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body:JSON.stringify(data)}).catch(()=>{})}catch{}
+}
 function act(type){
  if(sync()||over())return
  const saved=read(key)
@@ -456,6 +476,7 @@ function act(type){
  peg.setAttribute('class','');void peg.getBoundingClientRect();peg.setAttribute('class',bad?'try':'yay')
  smile.setAttribute('d',bad?'M69 76Q76 80 83 76':'M65 73Q76 94 87 73')
  }
+ reportMove(s.i,bad,advance)
  if(advance&&!over()){let old=s.i;do{s.i=(s.i+1)%5}while(s.solved.includes(s.i));if(old===s.i)message='Just this one left!'}
  save(key,s);render(message,bad)
  if(!over()){
